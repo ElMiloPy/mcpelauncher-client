@@ -1,5 +1,7 @@
 #include <log.h>
+#ifndef _WIN32
 #include <dlfcn.h>
+#endif
 #include <game_window_manager.h>
 #include <argparser.h>
 #include <mcpelauncher/minecraft_utils.h>

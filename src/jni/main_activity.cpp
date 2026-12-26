@@ -9,6 +9,9 @@
 #elif defined(__APPLE__)
 #include <sys/sysctl.h>
 #include <mach/mach.h>
+#elif defined(_WIN32)
+#include <windows.h>
+#include <shellapi.h>
 #else
 #include <sys/sysinfo.h>
 #endif
@@ -60,6 +63,8 @@ FakeJni::JLong MainActivity::getUsedMemory() {
         return 0L;
     // from usr.bin/top/machine.c macro PROCSIZE
     return info.ki_size / 1024;
+#elif defined(_WIN32)
+    return 0L;
 #else
     FILE* file = fopen("/proc/self/statm", "r");
     if(file == nullptr)
@@ -97,6 +102,11 @@ FakeJni::JLong MainActivity::getFreeMemory() {
 
     double page_K = page_size / (double)1024;
     return info.t_free * page_K * 1000;
+#elif defined(_WIN32)
+    MEMORYSTATUSEX ms{};
+    ms.dwLength = sizeof(ms);
+    GlobalMemoryStatusEx(&ms);
+    return static_cast<FakeJni::JLong>(ms.ullAvailPhys);
 #else
     struct sysinfo memInfo;
     sysinfo(&memInfo);
@@ -125,6 +135,11 @@ FakeJni::JLong MainActivity::getTotalMemory() {
 
     double page_K = page_size / (double)1024;
     return info.t_vm * page_K * 1000;
+#elif defined(_WIN32)
+    MEMORYSTATUSEX ms{};
+    ms.dwLength = sizeof(ms);
+    GlobalMemoryStatusEx(&ms);
+    return static_cast<FakeJni::JLong>(ms.ullAvailPhys);
 #else
     struct sysinfo memInfo;
     sysinfo(&memInfo);
@@ -177,6 +192,9 @@ void MainActivity::requestIntegrityToken(std::shared_ptr<FakeJni::JString> str) 
 }
 
 void MainActivity::launchUri(std::shared_ptr<FakeJni::JString> url) {
+#ifdef _WIN32
+    ShellExecuteA(nullptr, "open", url->asStdString().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
     int pid;
     if((pid = fork())) {
     } else {
@@ -187,6 +205,7 @@ void MainActivity::launchUri(std::shared_ptr<FakeJni::JString> url) {
 #endif
         _Exit(0);
     }
+#endif
 }
 
 void MainActivity::setClipboard(std::shared_ptr<FakeJni::JString> tocopy) {
@@ -194,6 +213,9 @@ void MainActivity::setClipboard(std::shared_ptr<FakeJni::JString> tocopy) {
 }
 
 void MainActivity::share(std::shared_ptr<FakeJni::JString> title, std::shared_ptr<FakeJni::JString> string, std::shared_ptr<FakeJni::JString> url) {
+#ifdef _WIN32
+    (void)title; (void)string; (void)url;
+#else
     if((title->asStdString().find("\"") == std::string::npos) && (title->asStdString().find("\\") == std::string::npos) && (string->asStdString().find("\"") == std::string::npos) && (string->asStdString().find("\\") == std::string::npos)) {
         int pid;
         if((pid = fork())) {
@@ -206,6 +228,7 @@ void MainActivity::share(std::shared_ptr<FakeJni::JString> title, std::shared_pt
             _Exit(0);
         }
     }
+#endif
 }
 
 void MainActivity::shareFile(std::shared_ptr<FakeJni::JString> title, std::shared_ptr<FakeJni::JString> string, std::shared_ptr<FakeJni::JString> path) {

@@ -1,6 +1,7 @@
 #include "strafe_sprint_patch.h"
 #include <mcpelauncher/patch_utils.h>
 #include <log.h>
+#include <cstdint>
 #include <string.h>
 
 void StrafeSprintPatch::install(void* handle) {
@@ -15,9 +16,9 @@ void StrafeSprintPatch::install(void* handle) {
         return;
     }
     int32_t value;
-    memcpy(&value, (void*)((unsigned long)ptr + 4), sizeof(int32_t));
+    memcpy(&value, (void*)((uintptr_t)ptr + 4), sizeof(int32_t));
 
-    float* val = (float*)((unsigned long)ptr + value + 4 + sizeof(int32_t));
+    float* val = (float*)((uintptr_t)ptr + value + 4 + sizeof(int32_t));
     float orig = *val;
 
     if(orig != 0.70710677f) {

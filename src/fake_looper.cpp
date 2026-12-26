@@ -6,7 +6,11 @@
 #include "core_patches.h"
 #include "fake_egl.h"
 
+#ifdef _WIN32
+#include <winsock2.h>
+#else
 #include <sys/poll.h>
+#endif
 
 #include <game_window_manager.h>
 #include <log.h>
@@ -139,6 +143,25 @@ int FakeLooper::pollAll(int timeoutMillis, int *outFd, int *outEvents, void **ou
     bool hasCallback = false;
     
     for(auto&& androidEvent : androidEvents) {
+#ifdef _WIN32
+        fd_set rfds;
+        FD_ZERO(&rfds);
+        FD_SET(static_cast<SOCKET>(androidEvent.fd), &rfds);
+        timeval tv{0, 0};
+        int ready = ::select(static_cast<int>(androidEvent.fd) + 1, &rfds, nullptr, nullptr, &tv);
+        int revents = (ready > 0 && FD_ISSET(static_cast<SOCKET>(androidEvent.fd), &rfds)) ? androidEvent.events : 0;
+        if(revents) {
+            if(androidEvent.callback) {
+                hasCallback = true;
+                androidEvent.callback(androidEvent.fd, androidEvent.events, androidEvent.data);
+            } else {
+                androidEvent.fill(outFd, outData);
+                if(outEvents)
+                    *outEvents = revents;
+                return androidEvent.ident;
+            }
+        }
+#else
         pollfd f;
         f.fd = androidEvent.fd;
         f.events = androidEvent.events;
@@ -153,6 +176,7 @@ int FakeLooper::pollAll(int timeoutMillis, int *outFd, int *outEvents, void **ou
                 return androidEvent.ident;
             }
         }
+#endif
     }
 
     if(inputEntry && fakeInputQueue.hasEvents()) {

@@ -746,6 +746,24 @@ int WindowCallbacks::mapMouseButtonToAndroid(int btn) {
     return btn;
 }
 
+#ifdef _WIN32
+// windows.h (via libjnivm) redefines these after key_mapping.h.
+#undef LEFT
+#undef RIGHT
+#undef UP
+#undef DOWN
+#undef HOME
+#undef END
+#undef INSERT
+#undef DELETE
+#undef TAB
+#undef ENTER
+#undef ESCAPE
+#undef SPACE
+#undef PAUSE
+#undef BACK
+#undef UNKNOWN
+#endif
 int WindowCallbacks::mapMinecraftToAndroidKey(KeyCode code) {
     if(code >= KeyCode::NUM_0 && code <= KeyCode::NUM_9)
         return (int)code - (int)KeyCode::NUM_0 + AKEYCODE_0;

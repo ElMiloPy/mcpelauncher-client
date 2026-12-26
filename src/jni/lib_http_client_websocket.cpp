@@ -4,7 +4,11 @@
 #include <curl/curl.h>
 #include <thread>
 #include <unistd.h>
+#ifdef _WIN32
+#include <winsock2.h>
+#else
 #include <poll.h>
+#endif
 
 #if defined(CURLWS_TEXT) && defined(CURLWS_BINARY)
 #define ENABLE_WEBSOCKETS
@@ -34,11 +38,19 @@ void ws_append(ws_msg* m, const void* src, size_t n) {
 }
 
 void poll_socket(curl_socket_t sock, int timeout_ms) {
+#ifdef _WIN32
+    fd_set rfds;
+    FD_ZERO(&rfds);
+    FD_SET(static_cast<SOCKET>(sock), &rfds);
+    timeval tv{timeout_ms / 1000, (timeout_ms % 1000) * 1000};
+    ::select(static_cast<int>(sock) + 1, &rfds, nullptr, nullptr, &tv);
+#else
     struct pollfd pfd = {
         .fd = sock,
         .events = POLLIN | POLLERR | POLLHUP};
 
     poll(&pfd, 1, timeout_ms);
+#endif
 }
 
 HttpClientWebSocket::HttpClientWebSocket(FakeJni::JLong owner) {
